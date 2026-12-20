@@ -1,0 +1,20 @@
+[
+  {
+    "name": "steinbergmedia/vst3_pluginterfaces",
+    "commit": "4f547e8e102b47de4a8b8aaf343c73b700786372",
+    "license": "MIT",
+    "sha256": "6C7EE5E567E9C84F22A5BD037BBD58E3DC922E985E4AB27B583E7DACAEF51409"
+  },
+  {
+    "name": "free-audio/clap",
+    "commit": "e0657772aac32bb40ab383d9bc2e342ee77aab6a",
+    "license": "MIT",
+    "sha256": "902D185AE3B9B379E540AA38BB8248E03A1A2DFF4AC859B94734D376C9FE1021"
+  },
+  {
+    "name": "schellingb/TinySoundFont",
+    "commit": "a3621a19c6504885cd9583e6e26c35bc954fc8ec",
+    "license": "MIT",
+    "sha256": "2B14E2C107D817E406973C317C3392F8E5038E0C0E5B5799D909FD86639BE922"
+  }
+]

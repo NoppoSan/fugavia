@@ -1,0 +1,89 @@
+﻿前回番号,場所,操作,前回の判定,現在,MCPツール,指定方法と条件,UI実装
+001,技法と依頼,処理を中止,未対応,対応,cancel_process studio_state,中止できる実行中の処理を停止。書き出しで background=true を指定すると同じ接続から中止できる。,desktop/Assistant.cs#35
+002,技法と依頼,曲全体の技法一覧,一部,対応,search_techniques,scope=whole で全曲を検索。offset で40件ずつ取得。,desktop/Assistant.cs#133
+003,技法と依頼,検出区間を選択してループ再生,一部,対応,search_techniques listen_pattern,検出結果の at・until を start・end に渡し、action=loop で選択してループ再生。,desktop/Assistant.cs#138
+004,技法と依頼,検出した技法名をクリック,一部,対応,search_techniques listen_pattern,検出結果の at・until を start・end に渡し、action=loop で選択してループ再生。,desktop/Assistant.cs#148
+005,技法と依頼,選択区間の技法を見る ›,一部,対応,search_techniques get_analysis,scope=selection で選択中の技法一覧を取得。詳しい分析も取得可能。,desktop/Assistant.cs#153
+008,技法と依頼,検索,一部,対応,search_techniques,query・group・offset で技法名・分類・担当を検索。,desktop/Assistant.cs#200
+009,技法と依頼,該当区間を選択,一部,対応,listen_pattern,action=select で該当区間に移動して選択。,desktop/Assistant.cs#214
+010,技法と依頼,該当区間を聴く,一部,対応,listen_pattern,action=once または loop で該当区間を試聴。,desktop/Assistant.cs#215
+015,曲作り,制作目的をこの曲に保存,未対応,対応,studio_state set_brief,purpose・keep・avoid・progress を読み書き。省略した項目を維持。,desktop/Compose.cs#86
+023,接続と作業履歴,原案と聴き比べ,一部,対応,audition_original,side=original または current。テンポ・拍子が一致する場合は同位置で切り替え。,desktop/Connection.cs#58
+024,接続と作業履歴,原案に戻す,一部,対応,edit_history,action=original で原案に復元。履歴から戻せる。鍵付きでは不可。,desktop/Connection.cs#58
+025,接続と作業履歴,制作目的,未対応,対応,studio_state set_brief,purpose・keep・avoid・progress を読み書き。省略した項目を維持。,desktop/Connection.cs#63
+028,接続と作業履歴,解析の対象を切り替え,一部,対応,set_analysis_scope,scope=all または track。トラックIDも指定できる。,desktop/Connection.cs#66
+030,接続と作業履歴,履歴の範囲に移動,一部,対応,get_edit_history edit_history,action=jump で指定履歴のトラックと位置へ移動。,desktop/Connection.cs#102
+031,接続と作業履歴,履歴からこの変更だけ戻す,一部,対応,get_edit_history edit_history,action=revert で変更を個別に取り消す。競合時は拒否。,desktop/Connection.cs#106
+034,トラック・編集,Q（クオンタイズ）,一部,対応,quantize_notes,step と indices または start・end を指定。発音に結び付いた奏法も移動。,desktop/Editor.cs#32
+039,トラック・編集,トラック色を選ぶ,未対応,対応,track_options,color に #RRGGBB 形式の色を指定。,desktop/Editor.cs#84
+040,トラック・編集,MIDIを音声化,未対応,対応,track_action,action=freeze でMIDIの演奏をFLACに音声化。元の譜面は保持。,desktop/Editor.cs#96
+041,トラック・編集,音高を推定,未対応,対応,track_action,action=infer で録音の30秒以内から音高推定しミュートした新規パートを追加。,desktop/Editor.cs#97
+042,トラック・編集,トラックを複製,一部,対応,track_action,action=duplicate でトラックをミュート状態で複製。,desktop/Editor.cs#98
+043,トラック・編集,区間ゲインをリセット,未対応,対応,track_action,action=reset_gain で区間ゲインを初期化。,desktop/Editor.cs#106
+044,トラック・編集,録音を重ねる,未対応,対応,track_action,action=overlay で source の録音を重ね、元のパートをミュート。録音開始は別操作。,desktop/Editor.cs#115
+047,トラック・編集,トラック設定を適用,一部,対応,select_track studio_state track_options,トラック設定を取得・適用。名前、色、順序、音源、再生方法、パン、EQに対応。,desktop/Editor.cs#129
+048,トラック・編集,クリップ設定を適用,未対応,対応,get_clips edit_clip,action=set。at は拍、offset・length・fade_in・fade_out は秒、gain はdB。,desktop/Editor.cs#187
+049,トラック・編集,ここで分割,未対応,対応,get_clips edit_clip,action=split。beat の位置で逆再生方向を含めて分割。,desktop/Editor.cs#192
+050,トラック・編集,クリップを複製,未対応,対応,get_clips edit_clip,action=duplicate で直後へ複製。,desktop/Editor.cs#192
+051,トラック・編集,逆再生／解除,未対応,対応,get_clips edit_clip,action=reverse で逆再生を切り替え。,desktop/Editor.cs#194
+052,トラック・編集,クリップを削除,未対応,対応,get_clips edit_clip,action=delete。プロジェクトのクリップのみを削除。,desktop/Editor.cs#194
+053,トラック・編集,パン・EQを適用,一部,対応,track_options,pan は −1〜1、eq は低・中・高域それぞれ ±15 dB。,desktop/Editor.cs#272
+054,トラック・編集,トラック名を選択,一部,対応,select_track,track・panel=mix でミキサーの対象を変更。,desktop/Editor.cs#283
+059,トラック・編集,パン・EQの設定,一部,対応,track_options,pan は −1〜1、eq は低・中・高域それぞれ ±15 dB。,desktop/Editor.cs#299
+060,機材・FX,選択範囲のみに適用,未対応,対応,set_scope add_effect edit_rack,fx_selection=true で選択範囲に次のFXを追加。add_region で直接の指定も可能。,desktop/Equipment.cs#31
+066,機材・FX,音源を探す・比較,一部,対応,refresh_sounds match_timbre preview_sound assign_instrument,音源の検索、比較、候補の試聴、設定。,desktop/Equipment.cs#59
+067,機材・FX,MIDI 再生に切り替え,未対応,対応,track_options,mode=midi で楽器による演奏に切り替え。,desktop/Equipment.cs#60
+068,機材・FX,立体演奏オン／オフ,未対応,対応,track_options,expressive で対応楽器の立体演奏を指定。,desktop/Equipment.cs#63
+071,機材・FX,FXを前へ,未対応,対応,edit_rack,action=earlier。0起点のslotとdeviceを照合して前へ。,desktop/Equipment.cs#74
+072,機材・FX,FXを後ろへ,未対応,対応,edit_rack,action=later。0起点のslotとdeviceを照合して後ろへ。,desktop/Equipment.cs#74
+074,機材・FX,FXの適用範囲,未対応,対応,edit_rack studio_state,action=region と開始・終了拍、または whole で全長。結果も取得可能。,desktop/Equipment.cs#76
+086,手順の記録,操作の記録を保存,未対応,対応,save_guide,本人が記録を許可した画面でHTMLの作成・追記、PNGを出力。外部送信なし。,desktop/GuideCapture.cs#64
+089,メイン,元に戻す　Ctrl+Z,一部,対応,edit_history,action=undo。画面と共通の履歴。鍵が掛かっている場合は拒否。,desktop/Main.cs#191
+090,メイン,やり直す　Ctrl+Y,未対応,対応,edit_history,action=redo。画面と共通の履歴。鍵が掛かっている場合は拒否。,desktop/Main.cs#191
+092,メイン,曲を保存　Ctrl+S,一部,対応,save_song,action=save。今の曲の上書きは本人の明示許可が必要。初回は指定済みの保存先へ。,desktop/Main.cs#195
+100,メイン,書き出し,一部,対応,export_song,format=wav、flac、mid、m4a で書き出し。既存の出力は保護。,desktop/Main.cs#201
+101,メイン,再生／一時停止　Space,一部,対応,transport,action=play・pause・resume。停止位置を維持して再開。,desktop/Main.cs#204
+103,メイン,範囲ループ　L,未対応,対応,transport,action=loop と enabled。開始・終了拍を指定可能。,desktop/Main.cs#206
+104,メイン,メトロノーム,未対応,対応,transport,action=metronome と enabled で切り替え。,desktop/Main.cs#207
+106,メイン,先頭へ　Home,一部,対応,transport,action=home で停止して先頭に戻る。,desktop/Main.cs#211
+127,聴き比べ,A 原案,未対応,対応,audition_original,side=original で原案Aを再生。,desktop/McpOriginal.cs#53
+128,聴き比べ,B 現在,一部,対応,audition_original,side=current で現在の演奏Bを再生。,desktop/McpOriginal.cs#53
+129,聴き比べ,聴き比べを停止,未対応,対応,audition_original,side=stop で比較再生を停止。,desktop/McpOriginal.cs#57
+137,MCP接続,聴き比べ,一部,対応,audition_original,side=original または current。テンポ・拍子が一致する場合は同位置で切り替え。,desktop/McpPanel.cs#174
+138,MCP接続,原案に戻す,一部,対応,edit_history,action=original で原案に復元。履歴から戻せる。鍵付きでは不可。,desktop/McpPanel.cs#174
+143,MIDI入出力,新規パートに追加,未対応,対応,keep_midi_take,MIDIパネルで録音を停止した未追加テイクを新規パートに反映。,desktop/Midi.cs#87
+151,鍵盤とパッド,画面鍵盤,未対応,対応,preview_sound,kind=key で画面鍵盤を発音。MIDIパネルで仮想入力を選択すると録音にも反映。,desktop/MidiKeyboard.cs#74
+152,鍵盤とパッド,リズムパッド,未対応,対応,preview_sound,kind=pad でパッドを発音。MIDIパネルでは16パッドモードを利用。,desktop/MidiKeyboard.cs#74
+154,ファイル・録音,曲名の保存,未対応,対応,set_title,曲名を設定。ファイル名は保持。,desktop/Projects.cs#66
+156,ファイル・録音,選択範囲だけ出力,一部,対応,export_song,start と end の拍で範囲を指定。,desktop/Projects.cs#90
+157,ファイル・録音,書き出す,一部,対応,export_song,format=wav、flac、mid、m4a で書き出し。既存の出力は保護。,desktop/Projects.cs#92
+161,再構築,いまの演奏を測る,一部,対応,measure_rebuild,分離した比較素材と現在の演奏をパート別に測定。,desktop/Rebuild.cs#47
+162,再構築,演奏とMIDIを書き出す,一部,対応,export_song,format=pair で演奏のWAV・M4Aと譜面のMIDIを一括出力。,desktop/Rebuild.cs#67
+174,対象と区間,パートの指定,一部,対応,set_scope,target=active・pick・all・master。track でパートを指定。,desktop/Scope.cs#25
+175,対象と区間,小節の指定,一部,対応,set_scope,span=range・whole・bars・notes で適用区間を指定。,desktop/Scope.cs#26
+176,対象と区間,編集するパート,未対応,対応,set_scope,target=pick、edit に編集パートのIDを指定。,desktop/Scope.cs#99
+177,対象と区間,参照のみのパート,未対応,対応,set_scope,target=pick、reference に参照パートのIDを指定。,desktop/Scope.cs#99
+178,対象と区間,対象外のパート,未対応,対応,set_scope,edit と reference のいずれにも含めないパートは対象外。,desktop/Scope.cs#99
+179,対象と区間,指定の編成を使う,未対応,対応,set_scope studio_state,edit・reference の編成を一括適用して全トラックの役割を確認。,desktop/Scope.cs#104
+180,対象と区間,指定の区間を使う,一部,対応,set_scope,span=bars、first・last は1起点の小節番号。終了小節を含む。,desktop/Scope.cs#117
+186,曲と素材,保存,一部,対応,save_song,action=save。今の曲の上書きは本人の明示許可が必要。初回は指定済みの保存先へ。,desktop/SongWindow.cs#112
+187,曲と素材,名前を付けて保存…,一部,対応,save_song,action=save_as。指定済みの新規保存先に保存し、編集対象を切り替え。,desktop/SongWindow.cs#113
+188,曲と素材,写しを保存…,一部,対応,save_song,action=copy。指定済みの新規保存先に複製し、編集対象は維持。,desktop/SongWindow.cs#114
+189,曲と素材,保存した状態に戻す,一部,対応,edit_history,action=saved。開いたときか最後に保存した版に戻す。他画面で保存した変更は保護。,desktop/SongWindow.cs#115
+190,曲と素材,曲名を変更,未対応,対応,set_title,曲名を設定。ファイル名は保持。,desktop/SongWindow.cs#117
+204,音源,▶　試聴,未対応,対応,preview_sound,kind=tone、instrument・pitch で試聴。,desktop/SoundBrowser.cs#101
+205,音源,音源をトラックに使う,一部,対応,refresh_sounds assign_instrument,ID指定で選択・適用。録音のみならMIDIトラックを新設。,desktop/SoundBrowser.cs#113
+206,音源,一覧の音源を選択,一部,対応,refresh_sounds assign_instrument,ID指定で選択・適用。録音のみならMIDIトラックを新設。,desktop/SoundBrowser.cs#133
+207,音源,再読み込み,一部,対応,refresh_sounds,登録音源を再読み込みし、query と offset で絞り込み。,desktop/SoundBrowser.cs#141
+208,音源,音色を解析・比較,一部,対応,match_timbre,選んだ音の倍音・立ち上がり・余韻と、候補音源の比較結果を取得。,desktop/SoundBrowser.cs#146
+209,音源,サンプラーを作る,未対応,対応,create_sound,kind=sampler。本人指定の音素材と利用条件でサンプラー登録。1回限り。,desktop/SoundBrowser.cs#148
+212,音源,打楽器用に基準音で鳴らす,未対応,対応,create_sound,kind=sampler、drum=true で基準音だけを発音。,desktop/SoundBrowser.cs#161
+213,音源,ファイル名から基準音を設定,未対応,対応,create_sound,kind=sampler、auto=true でファイル名から基準音を取得。,desktop/SoundBrowser.cs#162
+215,音源,▶　元の音,未対応,対応,preview_sound,kind=source と開始・終了拍で比較元の音を試聴。,desktop/SoundBrowser.cs#190
+216,音源,3帯域EQで補正して試聴・適用,一部,対応,match_timbre preview_sound assign_instrument,候補の eq を試聴・適用時に明示。省略時は補正なし。,desktop/SoundBrowser.cs#201
+217,音源,音色候補を試聴,未対応,対応,preview_sound,kind=tone。候補の key を instrument、推定音高を pitch に指定。,desktop/SoundBrowser.cs#207
+218,音源,音色候補を使う,一部,対応,assign_instrument,候補の key と必要な補正値を指定。,desktop/SoundBrowser.cs#209
+219,音源,この倍音から音源を作る,未対応,対応,create_sound,kind=harmonics。倍音から再合成し本人許可で登録。分離したボーカル・ステムは除外。,desktop/SoundBrowser.cs#214
+232,トラック・鍵盤,… トラック設定,一部,対応,select_track studio_state track_options,トラック設定を取得・適用。名前、色、順序、音源、再生方法、パン、EQに対応。,desktop/Input.cs#109
+233,トラック・鍵盤,ピアノロールの設定,一部,対応,select_track studio_state track_options,トラック設定を取得・適用。名前、色、順序、音源、再生方法、パン、EQに対応。,desktop/Input.cs#139
+234,トラック・鍵盤,ピアノロールの鍵盤,未対応,対応,preview_sound,kind=piano。対象パートとMIDI音高を指定して単音試聴。,desktop/Input.cs#139

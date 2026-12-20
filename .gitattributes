@@ -1,0 +1,8 @@
+# ソースは LF で保存する。Windows のバッチファイルだけ CRLF を保つ。
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.ico binary
+*.png binary
+
+# 第三者のヘッダーには自動の改行変換を行わない。
+native/include/** -text
