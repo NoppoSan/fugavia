@@ -101,6 +101,31 @@ class Guided(unittest.TestCase):
         self.assertEqual(sum(row[2]!='base' for row in rows),62)
         with self.assertRaises(ValueError):palette.verify(b'invalid','0'*64,7)
 
+    def test_pack_skill_references_match_all_recordings(self):
+        from desktop import banks
+        root=palette.ROOT
+        skill=root/'spec/skills/fugavia-instruments'
+        refs=skill/'references'
+        self.assertEqual((refs/'pack.md').read_text('utf8'),(root/'docs/instrument-packs.md').read_text('utf8'))
+        guide=(skill/'SKILL.md').read_text('utf8')
+        expected={}
+        for group,rows in [('palette',palette.manifest(root)),('studio',banks.rows(root))]:
+            plan=palette.plan(rows)
+            self.assertEqual(plan['bytes'],sum(r[-1] for r in rows))
+            self.assertEqual(plan['license'],'CC0 1.0')
+            for commit in plan['versions'].values():
+                self.assertIn(commit,guide)
+            for key,pitch,style,*rest in rows:
+                name=f'{group}-{key}.md'
+                if group=='studio':
+                    style='layer'+str(style)
+                expected.setdefault(name,[]).append([key,pitch,style,*rest])
+        self.assertEqual({f.name for f in refs.iterdir()},set(expected)|{'pack.md'})
+        for name,rows in expected.items():
+            self.assertIn(name,guide)
+            lines=(refs/name).read_text('utf8').splitlines()
+            self.assertCountEqual([json.loads(s) for s in lines if s.startswith('[')],rows)
+
     def test_offline_download_resume_and_checksum(self):
         import hashlib, io, wave
         from types import SimpleNamespace
@@ -127,6 +152,24 @@ class Guided(unittest.TestCase):
             extra=palette.available(bank,folder)
             self.assertTrue(palette.ready(bank,extra,folder))
             self.assertIn('2/2',phases[-1])
+            from desktop import banks
+            with patch.object(banks,'manifest',return_value=[['sax',60,1,'test sound.wav',sha,len(data)]]):
+                plan=palette.plan(banks.rows(folder))
+                client.reset_mock()
+                for installer in (palette,banks):
+                    with self.assertRaisesRegex(ValueError,'再確認'):
+                        installer.install(job,folder,'stale')
+                client.assert_not_called()
+                client.return_value.open.return_value=io.BytesIO(data[:-1]+b'x')
+                with self.assertRaises(ValueError):
+                    banks.install(job,folder,plan['digest'])
+                self.assertFalse(list((folder/'instruments/studio').glob('*.wav')))
+                client.return_value.open.return_value=io.BytesIO(data)
+                self.assertEqual(banks.install(job,folder,plan['digest']),1)
+                self.assertEqual(banks.install(job,folder,plan['digest']),1)
+                self.assertEqual(client.return_value.open.call_count,2)
+                self.assertEqual(client.return_value.open.call_args.args[0],
+                    'https://raw.githubusercontent.com/sgossner/VCSL/'+banks.REV+'/test%20sound.wav')
 
     def test_stereo_opt_in_layer_and_seeking(self):
         import numpy as np

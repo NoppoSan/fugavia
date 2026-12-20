@@ -133,6 +133,41 @@ finally:
                         np.testing.assert_array_equal(voice.render(left,right-left), rendered[left:right])
                     self.assertLessEqual(maximum,1.5*steps.max())
 
+    def test_gain_is_shared_between_samples_and_outside_the_index(self):
+        quiet = self.folder/'quiet.wav'
+        sf.write(quiet, sf.read(self.source)[0] * .25, F)
+        self.spec['samples'].append(dict(self.row, file=quiet.name, pitch=61, root=61,
+                                         sha256=hashlib.sha256(quiet.read_bytes()).hexdigest()))
+        key = self.install()
+        directory = packs.storage()/'example'
+        self.assertEqual((directory/'pack.json').read_bytes(), (self.folder/'pack.json').read_bytes())
+        self.assertEqual((directory/quiet.name).read_bytes(), quiet.read_bytes())
+        level = directory/'level.json'
+        gain = json.loads(level.read_text())['gain']
+        self.assertAlmostEqual(gain, .88/.25)
+        def peak(pitch):
+            return abs(self.voice(key,pitch=pitch,velocity=90).render(0, F//2)).max()
+        loud = peak(60)
+        self.assertTrue(.2 < loud < .7)
+        self.assertAlmostEqual(peak(61)/loud,.25,places=3)
+        level.write_text('{"gain":999}')
+        self.assertEqual(packs.scan(),{})
+        level.unlink()
+        self.assertEqual(packs.scan()['pack_example']['gain'],gain)
+        self.assertFalse(level.exists())
+        self.assertEqual(packs._gain(1e-5),64)
+
+    def test_limit_errors_include_actual_and_limit(self):
+        with patch.dict(self.spec,samples=[self.row]*513), self.assertRaisesRegex(ValueError,'513.*512'):
+            self.install()
+        for limit, mb in [('MEDIA_LIMIT',32),('TOTAL_LIMIT',512)]:
+            maximum = getattr(packs,limit)
+            with self.assertRaisesRegex(packs.PackError,f'{maximum+1:,}.*{mb} MiB.*{maximum:,}'):
+                packs._limit(maximum+1,maximum,'単音')
+            with patch.object(packs,limit,15), self.assertRaisesRegex(ValueError,f'{self.source.stat().st_size:,}.*15 バイト'):
+                self.install()
+        self.assertFalse((packs.storage()/'example').exists())
+
     def test_reject_and_no_partial_registration(self):
         for changes in (dict(id='..'), dict(name=' '), dict(source=''), dict(license=''), dict(kind='model')):
             with patch.dict(self.spec, changes), self.assertRaises(ValueError):
@@ -168,7 +203,7 @@ finally:
         link.unlink()
         self.source.write_bytes(b'invalid')
         self.row['sha256'] = hashlib.sha256(self.source.read_bytes()).hexdigest()
-        with self.assertRaises((RuntimeError, ValueError)):
+        with self.assertRaisesRegex(ValueError, '^対応する WAV または FLAC の単音を指定してください$'):
             self.install()
         self.assertFalse((packs.storage()/'example').exists())
 

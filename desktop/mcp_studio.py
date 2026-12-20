@@ -15,12 +15,12 @@ def interval(a):
     return start, end
 
 
-def options(t, a, doc):
+def options(t, a, doc, detail=None):
     data = {k:a[k] for k in ('pan','instrument') if k in a}
     if 'name' in a:
         t['name'] = edit.label(a['name'],96)
     if data:
-        edit.set_track(doc,t,data,equipment.devices())
+        edit.set_track(doc,t,data,equipment.devices(),detail)
     if 'eq' in a:
         eq = a['eq']
         require(type(eq) is list and len(eq)==3 and all(lib.number(v,-15,15) for v in eq))
@@ -203,12 +203,12 @@ def change(doc,tool,a,locks):
             t['vol']=-3
             doc['tracks'].append(t)
             tid=t['id']
-        options(t,dict(a,expressive=True,mode='midi'),doc)
+        options(t,dict(a,expressive=True,mode='midi'),doc,detail)
     else:
         master=tid=='master'
         require(not master or tool=='edit_rack' or (tool=='track_options' and set(a)<=set(('track','eq','version'))))
         t=doc if master else edit.track_by_id(doc,tid)
-        if tool=='track_options':options(t,a,doc)
+        if tool=='track_options':options(t,a,doc,detail)
         elif tool=='track_action':detail=part_action(doc,t,a)
         elif tool=='edit_clip':detail=clips(doc,t,a)
         elif tool=='edit_rack':detail=rack(doc,t,a)

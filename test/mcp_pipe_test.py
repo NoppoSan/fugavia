@@ -350,7 +350,11 @@ class PipeTest(unittest.TestCase):
                 self.assertEqual(file['size'], len(raw))
                 self.assertEqual(file['digest'], 'sha256:'+hashlib.sha256(raw).hexdigest())
                 self.assertEqual(text, msgs[i]['content']['text'])
-                self.assertEqual(text, result['content'][i]['text'])
+                if i and name=='fugavia-instruments':
+                    label = file['uri'].rsplit('/',1)[1]
+                    self.assertIn(label, result['structuredContent']['files'])
+                else:
+                    self.assertEqual(text, result['content'][i]['text'])
                 if i == 0 and name != 'user-study':
                     self.assertEqual(raw, (ROOT/'spec/skills'/name/'SKILL.md').read_bytes())
         self.assertTrue(call('tools/call', name='get_skill', arguments=dict(name='../x'))['result']['isError'])
@@ -358,6 +362,23 @@ class PipeTest(unittest.TestCase):
         self.assertIn('error', call('resources/read', uri='skill://user-study/../run.py'))
         self.assertIn('error', call('skills/get', uri='skill://user-study/references/grid.md'))
         self.assertTrue(call('tools/call', name='add_track')['result']['isError'])
+
+    def test_skill_catalogue_targeted_reads(self):
+        # Independent client, so testing all entries on both transports stays within 120 calls/min.
+        host, relay = self.connect()
+        name = 'fugavia-instruments'
+        def get(**args):
+            return relay.rpc(packet(3,'tools/call',name='get_skill',arguments=dict(name=name,**args)))['result']
+        folder = ROOT/'spec/skills'/name/'references'
+        index = get()
+        self.assertEqual(set(index['structuredContent']['files']),{p.name for p in folder.iterdir()})
+        self.assertEqual(index['content'][1]['text'].encode('utf8'),(folder/'pack.md').read_bytes())
+        for path in folder.iterdir():
+            asset = get(file=path.name)
+            self.assertEqual(path.read_bytes(),asset['content'][0]['text'].encode('utf8'))
+            self.assertEqual(f'skill://{name}/references/{path.name}',asset['structuredContent']['uri'])
+        for unknown in ('../pack.md','references/pack.md','../other/palette-vln.md','unknown.md'):
+            self.assertTrue(get(file=unknown)['isError'])
 
     def test_modern_subscription_and_rate_limit(self):
         meta = {PREFIX+'protocolVersion':'2026-07-28', PREFIX+'clientInfo':HELLO['params']['clientInfo']}

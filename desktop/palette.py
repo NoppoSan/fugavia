@@ -55,7 +55,26 @@ def verify(data, sha, size):
                 or w.getnframes() > w.getframerate()*45 or w.getsampwidth() not in (2, 3, 4)):
             raise ValueError('Unsupported PCM data')
 
-def install(job=None, root=ROOT):
+def plan(rows):
+    if not rows:
+        raise ValueError('音源一覧が見つかりません。')
+    sources = sorted({row[3] for row in rows})
+    versions = {repo: COMMITS[repo] for repo in sources}
+    raw = json.dumps([versions, rows], separators=(',', ':')).encode()
+    return dict(count=len(rows), bytes=sum(r[-1] for r in rows), sources=' / '.join(sources),
+                versions=versions, license='CC0 1.0', digest=hashlib.sha256(raw).hexdigest())
+
+
+def install(job, root=ROOT, expected=None):
+    return download(job, root/'instruments/palette', manifest(root), expected, verify)
+
+
+def download(job, directory, rows, expected, check_audio):
+    # Bind this run to the exact list and revisions shown by the native dialog.
+    actual = plan(rows)
+    if expected is not None and actual['digest'] != expected:
+        raise ValueError('取得対象が変わりました。一覧を再確認してください。')
+    job.check()
     import tempfile
     import urllib.parse
     import urllib.request
@@ -63,41 +82,31 @@ def install(job=None, root=ROOT):
         def redirect_request(self, *args, **kwargs):
             raise ValueError('Unexpected redirect')
     client = urllib.request.build_opener(NoRedirect)
-    directory = root/'instruments/palette'
     if directory.resolve() != directory:
         raise ValueError('Unexpected palette directory')
     directory.mkdir(parents=True, exist_ok=True)
-    rows = manifest(root)
-    if not rows:
-        raise ValueError('音源一覧が見つかりません。')
     for i, (_, _, _, repo, name, sha, size) in enumerate(rows, 1):
-        if job:
-            job.phase(f'{i}/{len(rows)}　録音を準備中　完了{i-1}・残り{len(rows)-i+1}')
+        job.phase(f'{i}/{len(rows)}　録音を準備中　完了{i-1}・残り{len(rows)-i+1}')
         path = directory/(sha+'.wav')
         if path.resolve() != path:
             raise ValueError('Unexpected sample path')
         if path.exists():
-            verify(path.read_bytes(), sha, size)
+            check_audio(path.read_bytes(), sha, size)
             continue
         url = ('https://raw.githubusercontent.com/sgossner/'+repo+'/'+COMMITS[repo]+'/'
                +urllib.parse.quote(name))
         with client.open(url, timeout=25) as r:
             data = bytearray()
             while len(data) <= size:
-                if job:
-                    job.check()
+                job.check()
                 piece = r.read(min(65536, size+1-len(data)))
                 if not piece:
                     break
                 data.extend(piece)
-        verify(data, sha, size)
+        job.check()
+        check_audio(data, sha, size)
         with tempfile.TemporaryDirectory(dir=directory) as folder:
             tmp = Path(folder)/'sound.wav'
             tmp.write_bytes(data)
             tmp.rename(path)
-        if not job:
-            print(i, name.rsplit('/',1)[-1], flush=True)
     return len(rows)
-
-if __name__ == '__main__':
-    install()

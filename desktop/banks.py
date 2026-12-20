@@ -58,25 +58,21 @@ def catalog(root=ROOT):
     d=root/'instruments/studio'
     return _build(root,d.stat().st_mtime_ns if d.is_dir() else 0)
 
-def install():
-    from urllib.request import urlopen
-    from urllib.parse import quote
-    import tempfile
-    dest=ROOT/'instruments/studio'
-    if dest.resolve()!=dest:raise ValueError('Invalid folder')
-    dest.mkdir(parents=True,exist_ok=True)
-    for key,n,v,source,h,size in manifest(ROOT):
-        f=dest/(h+'.wav')
-        if f.exists():
-            if f.resolve()!=f or hashlib.sha256(f.read_bytes()).hexdigest()!=h:raise ValueError(f.name)
-            continue
-        with urlopen('https://raw.githubusercontent.com/sgossner/VCSL/'+REV+'/'+quote(source),timeout=45) as r:
-            data=r.read(size+1)
-        if (len(data)!=size or hashlib.sha256(data).hexdigest()!=h or
-             data[:4]!=b'RIFF' or data[8:12]!=b'WAVE'):raise ValueError('Recording verification failed')
-        with tempfile.TemporaryDirectory(dir=dest) as tmp:
-            path=Path(tmp)/'verified.wav'
-            path.write_bytes(data)
-            path.rename(f)
-        print(key,n,v,flush=True)
-if __name__=='__main__':install()
+def rows(root=ROOT):
+    from desktop import palette
+    if REV != palette.COMMITS['VCSL']:
+        raise ValueError('Unexpected sample revision')
+    return [[key,n,v,'VCSL',path,sha,size] for key,n,v,path,sha,size in manifest(root)]
+
+
+def verify(data, sha, size):
+    if (len(data)!=size or hashlib.sha256(data).hexdigest()!=sha or
+            data[:4]!=b'RIFF' or data[8:12]!=b'WAVE'):
+        raise ValueError('Recording verification failed')
+
+
+def install(job, root=ROOT, expected=None):
+    from desktop import palette
+    count=palette.download(job,root/'instruments/studio',rows(root),expected,verify)
+    _build.cache_clear()
+    return count

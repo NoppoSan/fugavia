@@ -40,13 +40,15 @@ sealed class McpSkills {
         remaining-=raw.Length;
         return text;
     }
-    void Load(DirectoryInfo folder){
+    void Load(DirectoryInfo folder,bool bundled){
         string name=folder.Name;
         if(!Plain(folder)||name.Length>64||!Regex.IsMatch(name,@"\A[a-z0-9]+(-[a-z0-9]+)*\z")||skills.ContainsKey(name))return;
         var children=folder.EnumerateFileSystemInfos().Take(3).ToList();
         if(!children.Any(c=>c.Name=="SKILL.md"&&c is FileInfo)||
            children.Any(c=>!Plain(c)||(c.Name!="SKILL.md"&&!(c is DirectoryInfo&&c.Name=="references"))))return;
-        var manifest=new L();long left=65536;
+        // Only the packaged sample catalogue needs more room. User skills keep their limits.
+        bool catalogue=bundled&&name=="fugavia-instruments";
+        var manifest=new L();long left=catalogue?131072:65536;
         string root=Scheme+name+"/",uri=root+"SKILL.md";
         string text=Read(new FileInfo(Path.Combine(folder.FullName,"SKILL.md")),uri,manifest,ref left);
         // Intentionally support only two plain scalars. Never evaluate YAML tags or includes.
@@ -59,8 +61,9 @@ sealed class McpSkills {
         var sources=new O(uri,text);
         var refs=children.OfType<DirectoryInfo>().FirstOrDefault();
         if(refs!=null){
-            var items=refs.EnumerateFileSystemInfos().Take(9).ToList();
-            if(items.Count>8)return;
+            int limit=catalogue?32:8;
+            var items=refs.EnumerateFileSystemInfos().Take(limit+1).ToList();
+            if(items.Count>limit)return;
             foreach(var f in items.OrderBy(x=>x.Name,StringComparer.Ordinal)){
                 if(!(f is FileInfo)||!Regex.IsMatch(f.Name,@"\A[a-zA-Z0-9_-]{1,64}\.md\z"))return;
                 string link=root+"references/"+f.Name;
@@ -90,7 +93,7 @@ sealed class McpSkills {
                 foreach(var folder in root.EnumerateDirectories().Take(128).OrderBy(x=>x.Name,StringComparer.Ordinal)){
                     if(entries.Count>=64)break;
                     try{
-                        int before=entries.Count;Load(folder);
+                        int before=entries.Count;Load(folder,parent=="spec");
                         if(parent=="support"&&entries.Count>before)Additional.Add(folder.Name);
                     }
                     catch(IOException){}
@@ -104,6 +107,23 @@ sealed class McpSkills {
     }
     public O Entry(string uri){return entries.Rows.FirstOrDefault(row=>row.S("uri")==uri);}
     public O ByName(string name){return skills.V(name) as O;}
+    public O ReadSkill(string name,string file){
+        var skill=ByName(name);
+        if(skill==null)return null;
+        var refs=skill.A("references").Rows;
+        if(file!=null){
+            // Compare only with names already in this connection's immutable snapshot.
+            return refs.FirstOrDefault(r=>r.S("uri").Split('/').Last()==file);
+        }
+        if(skill.A("references").Count<=8)return skill;
+        var index=new L();var included=new L();
+        foreach(var row in refs){
+            string label=row.S("uri").Split('/').Last();
+            index.Add(label);
+            if(label=="pack.md")included.Add(row);
+        }
+        return new O("name",name,"uri",skill.S("uri"),"text",skill.S("text"),"files",index,"references",included);
+    }
     public string Content(string uri){return files.V(uri) as string;}
     public O Prompt(string name){
         var skill=ByName(name);

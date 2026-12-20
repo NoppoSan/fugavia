@@ -52,9 +52,18 @@ partial class Studio {
         var combo=Combo(list.Select(k=>voices.S(k,"見つからない音源　"+k)),list.IndexOf(current));combo.Tag=list;return combo;
     }
     string VoiceKey(ComboBox combo){return combo.SelectedIndex<0?"":((List<string>)combo.Tag)[combo.SelectedIndex];}
+    static bool InsertGuitarAmp(O t,string key){
+        if(key!="live_gtr"||t.A("fx").Rows.Any(f=>f.S("device")=="power_amp"))return false;
+        if(t.A("fx").Count>=24)throw new InvalidOperationException("アンプを追加するためにFXを1台外してください。");
+        t.Ensure("fx").Insert(0,new O("device","power_amp","params",new O(),"bypass",false));
+        return true;
+    }
     void SetVoice(O t,string key,bool midi){
         if(!config.D("voices").ContainsKey(key))return;
-        if(t.S("voice")!=key)t["voiceParams"]=new O();
+        if(t.S("voice")!=key){
+            InsertGuitarAmp(t,key);
+            t["voiceParams"]=new O();
+        }
         t["voice"]=key;t["overrideVoice"]=true;t["drum"]=key=="kit"||config.A("drumVoices").Contains(key);
         if(midi)t["mode"]="midi";
         if(t.B("drum")||t.I("channel")==9){
@@ -66,7 +75,7 @@ partial class Studio {
         var name=Field("");var instrument=VoiceMenu("pno");
         if(!Form("MIDIトラックを追加",V(FieldGroup("トラック名　空欄の場合は音色名",name),FieldGroup("音源",instrument)),"追加"))return;
         string k=VoiceKey(instrument);int index=doc.A("tracks").Count;
-        var t=new O("id",Id(),"name",name.Text.Trim()==""?config.D("voices").S(k):name.Text.Trim(),"voice",k,"mode","midi","color",Palette[index%Palette.Length],
+        var t=new O("id",Id(),"name",name.Text.Trim()==""?config.D("voices").S(k):name.Text.Trim(),"voice","pno","mode","midi","color",Palette[index%Palette.Length],
           "pan",0,"vol",-3,"mute",false,"solo",false,"eq",new L(0,0,0),"clips",new L(),"notes",new L(),"zones",new L(),"channel",index%15+(index%15>=9?1:0),"drum",k=="kit");
         t["name"]=t.S("name").Substring(0,Math.Min(86,t.S("name").Length));SetVoice(t,k,true);
         Change(()=>{doc.A("tracks").Add(t);tid=t.S("id");scopeAll=false;chosen.Clear();});

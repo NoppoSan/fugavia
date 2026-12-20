@@ -219,7 +219,10 @@ def cmd(key,x):
     if key=='pack-import':
         from desktop import instrument_packs
         must(x.get('confirm') is True)
-        key=instrument_packs.install(x['folder'],x['name'],validate(x['doc']))
+        try:
+            key=instrument_packs.install(x['folder'],x['name'],validate(x['doc']))
+        except instrument_packs.PackError as error:
+            return dict(rejected=str(error))
         return dict(key=key,**studio.inventory())
     if key in ('sampler','make-tone','timbre','preview-tone','preview-source'):
         from desktop import soundlab
@@ -259,12 +262,19 @@ def cmd(key,x):
         return ingest(x['id'],x.get('name') or path.name,path.read_bytes())
     if key=='analyze':return actions.analysis(x)
     if key=='catalogue':return actions.catalogue(x)
-    if key=='palette-install':
-        must(x.get('confirm') is True and x.get('_job'),'音源の取得を確認してください')
-        n=engine.palette.install(x['_job'])
+    if key in ('palette-plan','palette-install'):
+        from desktop import banks
+        source=x.get('source')
+        must(source in ('palette','studio'))
+        if key=='palette-plan':
+            return engine.palette.plan(banks.rows() if source=='studio' else engine.palette.manifest(APP))
+        must(x.get('confirm') is True and x.get('_job') and type(x.get('digest')) is str,
+             '音源の取得を確認してください')
+        installer=banks if source=='studio' else engine.palette
+        n=installer.install(x['_job'],expected=x['digest'])
         engine.LAYERS=engine.palette.available(engine.BANK)
         engine.sample.cache_clear()
-        return dict(count=n,ready=engine.palette.ready(engine.BANK,engine.LAYERS))
+        return dict(count=n,ready=engine.palette.ready(engine.BANK,engine.LAYERS),**studio.inventory())
     if key=='new-midi':
         from desktop import composition
         return composition.from_midi(x['path'])

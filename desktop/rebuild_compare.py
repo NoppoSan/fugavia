@@ -201,10 +201,20 @@ def score(p, tracks):
     return [(tm.sec(n[0]), n[2]) for t in tracks for n in t['notes']]
 
 
+def fitted_stems(p):
+    """Identify calibration at rebuild time, including projects written before the marker."""
+    reports = p.get('rebuild', {}).get('reports', [])
+    if not isinstance(reports, list):
+        return set()
+    return {r['stem'] for r in reports if isinstance(r, dict) and type(r.get('stem')) is int
+            and r.get('fitted', 'volume' in r and 'trials' in r) is True}
+
+
 def compare_project(p, truth=None, job=None):
     """Match each saved, unedited stem to its MIDI group. Optional truth by stem index."""
     lib.validate(p)
     parts = []
+    fitted = fitted_stems(p)
     for stem in p.get('references', []):
         if 'stemIndex' not in stem or stem['stemIndex'] == 3:
             continue
@@ -215,7 +225,7 @@ def compare_project(p, truth=None, job=None):
             job.phase(stem['name'] + ' を比較中')
         path = lib.media(p['id'], stem['src'])
         if not path.is_file():
-            parts.append(dict(stemIndex=index, missing=True))
+            parts.append(dict(stemIndex=index, fitted=index in fitted, missing=True))
             continue
         with sf.SoundFile(path) as wave:
             must(wave.samplerate == F and wave.channels in (1, 2) and 0 < len(wave) <= F * 600)
@@ -227,7 +237,7 @@ def compare_project(p, truth=None, job=None):
         alt = render(p, tracks, frames)
         known = (truth or {}).get(index)
         result = compare(ref, alt, truth=known, notes=score(p, tracks) if known is not None else None)
-        parts.append(dict(stemIndex=index, **result))
+        parts.append(dict(stemIndex=index, fitted=index in fitted, **result))
     parts.sort(key=lambda r: r['stemIndex'])
     must(parts and len(parts) == len({r['stemIndex'] for r in parts}), '分離パートを確認してください')
     p['rebuild']['comparison'] = dict(version=1, parts=parts)

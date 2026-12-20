@@ -29,7 +29,8 @@ partial class Studio {
         },true));
         body.Children.Add(Card("ファイルから作る","標準 MIDI のテンポ、拍子、トラックと音色を取り込みます。",()=>{win.Close();MidiProject();}));
         body.Children.Add(Card("空の曲から始める","曲名、テンポ、拍子を決めて、手作業で始めます。",()=>{win.Close();TempoDialog(true);}));
-        if(!config.B("paletteReady"))body.Children.Add(Btn("楽器の録音を追加する（無料・任意）",()=>{win.Close();InstallPalette();},null,3));
+        body.Children.Add(Btn("楽器の録音を追加する（無料・任意）",()=>{win.Close();InstallPalette(false);},null,3));
+        body.Children.Add(Btn("追加の9楽器を入れる（無料・任意）",()=>{win.Close();InstallPalette(true);},null,3));
         body.Children.Add(Btn("キャンセル",()=>win.Close()));
         win.ShowDialog();
     }
@@ -43,16 +44,27 @@ partial class Studio {
         }catch(Exception ex){MessageBox.Show(this,ex.Message,"MIDI の取り込み",MessageBoxButton.OK,MessageBoxImage.Warning);}
         finally{editing=false;mainGrid.IsEnabled=true;}
     }
-    async void InstallPalette(){
+    static string DownloadInfo(O plan){
+        return "全 "+plan.I("count")+" 件　合計 "+(plan.N("bytes")/1e6).ToString("0.00")+" MB（"+plan.N("bytes").ToString("N0")+" バイト）"
+            +"\n配布元　GitHub / sgossner / "+plan.S("sources")+"\nライセンス　"+plan.S("license");
+    }
+    async void InstallPalette(bool studio){
         if(requesting||!CanSwitch())return;
-        var body=V(T("録音された楽器を使う",14,Txt,true),
-            P("弦、木管、ホルン、ピアノ、打楽器などの WAV 236件を GitHub から取得します。最大約593 MB。曲や設定を送ることはありません。"),
-            P("Versilian Studios の VSCO 2 CE と VCSL（CC0）。ファイルごとに検証して保存します。中止した場合は次回続きから再開できます。",Mint,12));
-        if(!Form("楽器の録音を追加",body,"ダウンロードする",null,500))return;
+        string source=studio?"studio":"palette";
+        O plan;
+        try{plan=await engine.Ask("palette-plan",new O("source",source));}
+        catch(Exception ex){Notify(ex.Message);return;}
+        if(requesting||!CanSwitch())return;
+        var body=V(T(studio?"収録音源を追加":"基本の録音を追加",14,Txt,true),
+            P(studio?"テナーサックス、オカリナ、チェンバロなど9楽器を音源一覧に追加します。":"弦、木管、ホルン、ピアノ、打楽器などに録音を使用します。"),
+            P(DownloadInfo(plan),Mint,12));
+        foreach(var row in plan.D("versions"))body.Children.Add(P(row.Key+"　"+row.Value,Muted,11));
+        body.Children.Add(P("固定版の一覧にある WAV だけを取得して SHA-256 を照合します。確認済みの録音は再取得しません。曲や設定を送信しません。"));
+        if(!Form("楽器の録音を追加",body,"ダウンロードする",null,515))return;
         Silence();editing=true;mainGrid.IsEnabled=false;BeginRequest("録音を確認中");
         try{
-            var data=await RequestStep("palette-install",new O("confirm",true),"録音を準備しています");
-            config["paletteReady"]=data.B("ready");
+            var data=await RequestStep("palette-install",new O("confirm",true,"source",source,"digest",plan.S("digest")),"録音を準備しています");
+            config["paletteReady"]=data.B("ready");SetInventory(data);
             Notify("楽器の録音 "+data.I("count")+" 件を確認しました。新規作成から使えます。");
         }catch(OperationCanceledException){Notify("音源の準備を中止しました。検証済みの録音は残っています。");}
         catch(Exception ex){MessageBox.Show(this,"録音の取得が完了しませんでした。再試行できます。\n"+ex.Message,"楽器の録音",MessageBoxButton.OK,MessageBoxImage.Warning);}

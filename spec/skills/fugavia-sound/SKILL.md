@@ -51,7 +51,7 @@ MIDIパネルが開いている時の key と pad は有効な仮想入力を使
 
 ### `assign_instrument(instrument, track?, eq?, version)`
 
-試聴済みの instrument ID を指定する。eq は必要な場合だけ低・中・高の順にdBで渡す。track 省略時や録音だけのパートでは新規MIDIパートを作る。既存の譜面パートはMIDI演奏に切り替わる。
+試聴済みの instrument ID を指定する。live_gtr への変更時は既存の power_amp がなければFXの先頭に追加される。ampAdded と message で追加を確認し、希望があれば remove_effect で外せる。eq は必要な場合だけ低・中・高の順にdBで渡す。track 省略時や録音だけのパートでは新規MIDIパートを作る。既存の譜面パートはMIDI演奏に切り替わる。
 
 ```json
 {"track":"T","instrument":"pno","eq":[0,0,0],"version":3}

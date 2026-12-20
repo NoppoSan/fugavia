@@ -55,7 +55,7 @@ sealed class McpProtocol {
         Tool("list_instruments","利用可能な楽器と調整範囲を読む。"),
         Tool("list_effects","利用可能なエフェクトと調整範囲を読む。"),
         Tool("list_skills","Fugaviaで使える制作手順の名前と用途を返す。"),
-        Tool("get_skill","list_skillsで見つけた名前の制作手順を読む。利用者の依頼と鍵を優先。","name"),
+        Tool("get_skill","制作手順を読む。添付資料は files にある名前を file で1件指定。利用者の依頼と鍵を優先。","name","file?"),
         Tool("compare_parts","分離参照と楽器演奏の差（現状−参照）。拍範囲は60秒以内。stemは0打楽器 1低音 2その他 4ギター 5鍵盤、省略で全楽器。","start","end","stem?"),
         Tool("measure","target に selection_id を指定して60秒以内の音量、帯域、強弱と定位を測定する。track と拍 start/end でも指定できる。","target?","selection_id?","track?","start?","end?"),
         Tool("compare","保存した原案と現在を同じ拍範囲で比較する。差は現在から原案を引いた値。","original_id?","selection_id?","track?","start?","end?"));
@@ -196,8 +196,10 @@ sealed class McpProtocol {
         if(p.ContainsKey("arguments")&&!(p.V("arguments") is O))return Error(id,-32602,"Invalid arguments");
         if(tool=="list_skills"||tool=="get_skill"){
             var args=p.D("arguments");bool list=tool=="list_skills";
-            if(args.Count!=(list?0:1)||(!list&&!(args.V("name") is string)))return Error(id,-32602,"Invalid arguments");
-            var answer=list?new O("skills",skills.Value.Summaries):skills.Value.ByName(args.S("name"));
+            bool file=args.ContainsKey("file");
+            if(args.Count!=(list?0:file?2:1)||(!list&&!(args.V("name") is string))||
+                (file&&(!(args.V("file") is string)||args.S("file").Length>67)))return Error(id,-32602,"Invalid arguments");
+            var answer=list?new O("skills",skills.Value.Summaries):skills.Value.ReadSkill(args.S("name"),file?args.S("file"):null);
             if(answer==null)return Failed(id,"指定された制作手順が見つかりません。");
             var contents=new L(new O("type","text","text",list?Json.Print(answer):answer.S("text")));
             foreach(var item in answer.A("references").Rows)contents.Add(new O("type","text","text",item.S("text")));

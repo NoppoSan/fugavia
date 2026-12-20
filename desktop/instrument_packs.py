@@ -23,6 +23,24 @@ TOTAL_LIMIT = 512 * 1024 * 1024
 INDEX_LIMIT = 1024 * 1024
 MAX_ROWS = 512
 LOCK = threading.RLock()
+PCM_ERROR = '対応する WAV または FLAC の単音を指定してください'
+
+
+class PackError(ValueError):
+    """Only these controlled messages may cross the MCP boundary."""
+
+
+def _limit(actual, maximum, label):
+    if actual > maximum:
+        limit = f'{maximum:,} バイト'
+        if maximum % (1024*1024) == 0:
+            limit = f'{maximum//(1024*1024)} MiB（{limit}）'
+        raise PackError(f'{label}は {actual:,} バイトです。上限は {limit} です。')
+
+
+def _gain(peak):
+    # One shared trim for the entire instrument. Leave room for crossfades.
+    return min(64., .88 / peak)
 
 
 def _plain(p, directory=False):
@@ -43,6 +61,7 @@ def _folder(p):
 
 def _read(p, limit):
     state = _plain(p)
+    _limit(state.st_size, limit, '索引' if limit==INDEX_LIMIT else '単音')
     must(0 < state.st_size <= limit, 'ファイルの大きさを確認してください。')
     with p.open('rb') as stream:
         must(os.path.samestat(state, os.fstat(stream.fileno())))
@@ -70,7 +89,9 @@ def _index(raw):
     for k, size in [('source', 500), ('license', 500), ('version', 128), ('name', 80)]:
         must(_label(spec[k], size), '出典・利用条件・版・名前を記入してください。')
     rows = spec['samples']
-    must(type(rows) is list and 1 <= len(rows) <= MAX_ROWS)
+    must(type(rows) is list)
+    if not 1 <= len(rows) <= MAX_ROWS:
+        raise PackError(f'現在 {len(rows):,} 音です。1～{MAX_ROWS:,} 音を指定してください。')
     names = set()
     for r in rows:
         must(type(r) is dict and set(r) == {'file','pitch','root','velocity','articulation','sha256'})
@@ -87,11 +108,18 @@ def _index(raw):
 
 def _pcm(raw, row):
     must(hashlib.sha256(raw).hexdigest() == row['sha256'], '音源のSHA-256が一致しません。')
+    try:
+        return _decode(raw, row)
+    except (RuntimeError, OSError) as exc:
+        raise PackError(PCM_ERROR) from exc
+
+
+def _decode(raw, row):
     with sf.SoundFile(io.BytesIO(raw)) as stream:
-        must(stream.format == Path(row['file']).suffix[1:].upper() and stream.channels in (1, 2)
-             and stream.subtype in ('PCM_16','PCM_24','PCM_32','FLOAT')
-             and 16000 <= stream.samplerate <= 96000 and .05 <= stream.frames / stream.samplerate <= 30,
-             '対応するWAVまたはFLACの単音を指定してください。')
+        if not (stream.format == Path(row['file']).suffix[1:].upper() and stream.channels in (1, 2)
+                and stream.subtype in ('PCM_16','PCM_24','PCM_32','FLOAT')
+                and 16000 <= stream.samplerate <= 96000 and .05 <= stream.frames / stream.samplerate <= 30):
+            raise PackError(PCM_ERROR)
         y = stream.read(dtype='float32', always_2d=True)
         must(len(y) == stream.frames and np.isfinite(y).all() and 1e-6 < np.abs(y).max() <= 1.01,
              '無音、破損または過大な信号です。')
@@ -113,8 +141,12 @@ def install(folder, title, doc):
     for entry in root.iterdir():
         must(entry.name in files, 'パック内には索引と対象の単音だけを置いてください。')
     blocked = soundlab.references(doc)
-    size = sum(_plain(root / r['file']).st_size for r in spec['samples'])
-    must(size <= TOTAL_LIMIT, 'パックの合計が512 MiBを超えています。')
+    size = 0
+    for row in spec['samples']:
+        length = _plain(root/row['file']).st_size
+        _limit(length, MEDIA_LIMIT, '単音')
+        size += length
+    _limit(size, TOTAL_LIMIT, '単音の合計')
     with LOCK:
         area = storage()
         area.mkdir(parents=True, exist_ok=True)
@@ -125,18 +157,21 @@ def install(folder, title, doc):
             stage = Path(tmp)/'ready'
             stage.mkdir()
             total = 0
+            peak = 0.
             for r in spec['samples']:
                 p = root/r['file']
                 _folder(root)
                 audio = _read(p, MEDIA_LIMIT)
                 total += len(audio)
-                must(total <= TOTAL_LIMIT)
-                _pcm(audio, r)
+                _limit(total, TOTAL_LIMIT, '単音の合計')
+                peak = max(peak, float(np.max(np.abs(_pcm(audio, r)[0]))))
                 soundlab.reject_reference(p, blocked)
                 path = stage/p.name
                 path.write_bytes(audio)
                 soundlab.reject_reference(path, blocked)
             (stage/'pack.json').write_bytes(raw)
+            # Generated here, never accepted from the granted input folder.
+            (stage/'level.json').write_text(json.dumps({'gain': _gain(peak)}), encoding='ascii')
             stage.rename(dest)
         return 'live_pack_' + spec['id']
 
@@ -158,12 +193,22 @@ def scan():
             if spec['id'] != folder.name:
                 continue
             total = 0
+            peak = 0.
             for r in spec['samples']:
                 p = folder/r['file']
                 info = _plain(p)
                 total += info.st_size
                 must(total <= TOTAL_LIMIT and info.st_size <= MEDIA_LIMIT)
-                _verify(p, info.st_mtime_ns, info.st_size, r['sha256'])
+                peak = max(peak, _verify(p, info.st_mtime_ns, info.st_size, r['sha256']))
+            level = folder/'level.json'
+            # Older packs lack the sidecar. Derive exactly the same value without rewriting them.
+            gain = _gain(peak)
+            if os.path.lexists(level):
+                stored = json.loads(_read(level, 256))
+                must(type(stored) is dict and number(stored.get('gain'),0,64)
+                     and abs(stored['gain']-gain) < 1e-6)
+                gain = stored['gain']
+            spec['gain'] = gain
             result['pack_'+folder.name] = spec
         except (OSError, ValueError, KeyError, TypeError, RuntimeError, RecursionError):
             continue
@@ -172,7 +217,8 @@ def scan():
 
 @functools.lru_cache(4096)
 def _verify(path, stamp, size, digest):
-    _pcm(_read(path, MEDIA_LIMIT), dict(file=path.name, sha256=digest))
+    data, _ = _pcm(_read(path, MEDIA_LIMIT), dict(file=path.name, sha256=digest))
+    return float(np.max(np.abs(data)))
 
 
 @functools.lru_cache(12)
@@ -218,4 +264,4 @@ def render(spec, event):
     out[-fade:] *= np.linspace(1,0,fade)[:,None]
     fade = min(fade, 64)
     out[:fade] *= np.linspace(0,1,fade)[:,None]
-    return out * min(v*.4,.68), 0
+    return out * (min(v*.4,.68)*spec['gain']), 0

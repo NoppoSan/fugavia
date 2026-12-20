@@ -46,9 +46,9 @@ description: Fugaviaでの接続確認、手順選び、鍵と編集範囲の確
 
 必要な名前があるか確認する。同梱手順と利用者が追加した手順を混同しない。
 
-### `get_skill(name)`
+### `get_skill(name, file?)`
 
-一覧で得た name を1件指定し、本文と添付 references を読む。スキル拡張なら skills/get のマニフェストから resources/read で本文を得る。
+一覧で得た name を1件指定し、本文と添付 references を読む。大きな一覧は files にある資料名を file に渡して1件ずつ読む。パスは渡さない。スキル拡張なら skills/get のマニフェストから resources/read で本文を得る。
 
 ```json
 {"name":"fugavia-project"}

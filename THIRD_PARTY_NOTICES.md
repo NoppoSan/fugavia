@@ -45,7 +45,9 @@ VST は Steinberg Media Technologies GmbH の商標です。Claude と Claude Co
 
 ## 演奏用サンプル
 
-別途導入する録音は Versilian Studios の [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e) と [VCSL](https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e) の CC0 1.0 対象の WAV のみです。出典・固定版・ファイル別の検証値は spec/palette.json を参照してください。
+別途導入する録音は Versilian Studios の [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e) と [VCSL](https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e) の CC0 1.0 対象の WAV のみです。録音自体は同梱しません。利用条件は [VSCO 2 CE の LICENSE](https://github.com/sgossner/VSCO-2-CE/blob/440300901dfe9275fd84e0b7763af1f8443ae62e/LICENSE) と [VCSL の LICENSE](https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE) を参照してください。
+
+Fugavia 本体がインターネットに接続するのは、利用者が「新規作成」の録音追加画面で、件数・合計サイズ・配布元・版・ライセンスを確認して「ダウンロードする」を押したときだけです。[基本の236件](spec/palette.json) または [追加の285件](spec/studio-samples.json) から選んだ一覧にある WAV だけを、上記の配布元の固定コミットから取得します。バイト数と SHA-256 が一致したファイルだけを保存します。外部のエージェントとプラグインの通信は各提供者の仕様に従います。
 
 ## 利用者が追加する楽器と歌声
 

@@ -55,6 +55,9 @@ partial class Studio {
         }
     }
     void CheckRebuild(){
+        var ampTest=new O("fx",new L(new O("device","hall")));
+        TestAssert(InsertGuitarAmp(ampTest,"live_gtr")&&ampTest.A("fx").D(0).S("device")=="power_amp"&&
+            !InsertGuitarAmp(ampTest,"live_gtr")&&ampTest.A("fx").Count==2,"DI adds one removable amp before FX");
         var part=new O("voice","pno","mode","midi","channel",0,"notes",new L());
         part["vol"]=-8;
         SetVoice(part,"vln",true);
@@ -238,6 +241,13 @@ partial class Studio {
     }
     async Task SelfTest(){
         File.WriteAllText(Bridge.FileAt("support\\desktop-test.log"),"Fugavia WPF\n");
+        foreach(string group in new[]{"palette","studio"}){
+            var plan=await engine.Ask("palette-plan",new O("source",group));
+            string info=DownloadInfo(plan);
+            TestAssert(plan.I("count")==(group=="studio"?285:236)&&plan.N("bytes")==(group=="studio"?490420312:592820752)
+                &&plan.S("digest").Length==64&&info.Contains("CC0 1.0")&&info.Contains("VCSL")&&info.Contains("バイト")
+                &&(group=="studio"||info.Contains("VSCO-2-CE")),"offline download confirmation "+group);
+        }
         if(config.A("projects").Count==0)TestAssert(config.I("native")==3,"fresh installation, local editor and native DSP");
         var song=await engine.Ask("new",new O("title","Fugavia QA","bpm",156));
         var t=new O("name","第1ヴァイオリン","id",Id(),"voice","vln","color",Mint,"vol",-3,"pan",0,"mode","midi","mute",false,"solo",false,"notes",new L(),"clips",new L(),"eq",new L(0,0,0),"zones",new L(),"channel",0);

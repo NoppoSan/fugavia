@@ -28,6 +28,30 @@ class StudioEdits(unittest.TestCase):
         return studio.prepare(dict(tool=tool,arguments=args,doc=self.doc,
                                    groups=args.pop('groups',[]),version=3))
 
+    def test_di_assignment_adds_one_removable_amp_and_undo(self):
+        import equipment
+        db=equipment.devices()
+        db['live_gtr']=dict(db['live_halo'])
+        self.enterContext(patch.object(equipment,'devices',return_value=db))
+        key=self.row['id']
+        for target in ({'track':key},{}):
+            r=self.execute('assign_instrument',instrument='live_gtr',**target)
+            self.assertTrue(r['data']['ampAdded'])
+            self.assertIn('アンプを追加',r['data']['message'])
+            amp=dict(device='power_amp',params={},bypass=False)
+            t=r['doc']['tracks'][0 if target else -1]
+            self.assertEqual(t['fx'],[amp])
+            self.assertEqual(mcp_history.reverse(r['doc'],r['inverse']),self.doc)
+        self.row['fx']=[dict(amp,bypass=True)]
+        r=self.execute('assign_instrument',instrument='live_gtr',track=key)
+        self.assertNotIn('ampAdded',r['data'])
+        self.assertEqual(r['doc']['tracks'][0]['fx'],self.row['fx'])
+        self.doc=r['doc']
+        self.doc['tracks'][0]['fx']=[]
+        r=self.execute('track_options',track=key,instrument='live_gtr',pan=.25)
+        self.assertEqual(r['doc']['tracks'][0]['fx'],[])
+        self.assertNotIn('ampAdded',r['data'])
+
     def test_quantization_preserves_cue_and_bounds(self):
         key=self.row['id']
         g=dict(tracks=[key],kind='notes',locked=True,indices=[0],start=0,end=.9)

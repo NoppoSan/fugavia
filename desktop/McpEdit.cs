@@ -129,6 +129,7 @@ partial class Studio {
                 undoOwner=tool=="new_project"?null:peer;
                 undoVersion=mcpVersion;undoStep=undo.LastOrDefault();
             }
+            if(detail.B("ampAdded"))message+="　"+detail.S("message");
             LogRow(peer.Client,message,detail,result.A("inverse"));
             if(mcpLog.Count>30)mcpLog.RemoveAt(mcpLog.Count-1);
             Notify(peer.Client+"　"+message);

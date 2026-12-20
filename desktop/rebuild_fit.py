@@ -149,5 +149,5 @@ def fit(p, lines, ref, part, report, available, job):
     weak=np.sqrt(np.mean(levels**2))<.002
     volume=round(float(np.clip(gain,-72,0 if weak else 12)),2)
     for t in lines:t['vol']=volume
-    report.update(voice=voice,eq=eq,volume=volume,weak=bool(weak),trials=len(choices),
+    report.update(fitted=True,voice=voice,eq=eq,volume=volume,weak=bool(weak),trials=len(choices),
                   expressionPoints=len(lines[0].get('cc',{}).get('11',[])))

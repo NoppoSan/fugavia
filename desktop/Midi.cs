@@ -38,6 +38,7 @@ partial class Studio {
                 "vol",-3,"pan",0,"mute",false,"solo",false,"notes",rows,"clips",new L(),"zones",new L(),
                 "eq",new L(0,0,0),"channel",output,"drum",drum,"expressive",true,
                 "cc",data.Automation.ContainsKey(ch)?data.Automation[ch]:new O());
+            InsertGuitarAmp(t,voice);
             all.Add(t);
         }
         return all;

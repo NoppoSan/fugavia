@@ -47,8 +47,12 @@ partial class Studio {
                     Btn("いまの演奏を測る",()=>{w.Close();MeasureRebuild();},"声を除く各パートをソロで測定します。マスター処理の手前で比較します。",2)));
                 foreach(var item in parts.Rows){
                     var reference=doc.A("references").Rows.FirstOrDefault(r=>r.I("stemIndex",-1)==item.I("stemIndex"));
-                    if(reference!=null)body.Children.Add(Row(T(reference.S("name"),12),T(PartSummary(item),12,Muted)));
+                    var report=data.A("reports").Rows.FirstOrDefault(r=>r.I("stem",-1)==item.I("stemIndex"));
+                    bool fitted=item.ContainsKey("fitted")?item.B("fitted"):report!=null&&
+                        (report.ContainsKey("fitted")?report.B("fitted"):report.ContainsKey("volume")&&report.ContainsKey("trials"));
+                    if(reference!=null)body.Children.Add(Row(T(reference.S("name")+(fitted?"  ※":""),12,fitted?Gold:Txt),T(PartSummary(item),12,Muted)));
                 }
+                body.Children.Add(P("※ は再構築時に同じ参照音で音量・EQ・強弱を調整したパートです。現在の演奏を測定しています。",Gold,12));
                 body.Children.Add(P("目標　音量差 ±3 dB 以内　動きの一致 0.50 以上　平均音色差 8 dB 以内。声は測定対象外です。",Muted));
             }
             w.Loaded+=async(sender,args)=>{

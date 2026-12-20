@@ -109,7 +109,10 @@ class Grouping(unittest.TestCase):
             sf.write(lib.media(p['id'], src), ref, lib.F, subtype='FLOAT')
             p.setdefault('references', []).append(dict(src=src, name='part', stemIndex=j, len=2))
         before = lib.dump(p['tracks'])
+        p['rebuild']['reports']=[dict(stem=2,volume=-6,trials=2),dict(stem=4,fitted=True),
+                                 dict(stem=1,fitted=False,trials=1,volume=0)]
         results = rc.compare_project(p, truth)
+        self.assertEqual([r['stemIndex'] for r in results if r['fitted']], [2,4])
         self.assertEqual(before, lib.dump(p['tracks']))
         self.assertEqual([r['stemIndex'] for r in results], [0, 1, 2, 4, 5])
         self.assertEqual(results[2]['pitch']['f1'], 1)
@@ -117,6 +120,16 @@ class Grouping(unittest.TestCase):
         self.assertAlmostEqual(results[2]['timbreMaxDb'], 0)
         self.assertIsNone(results[3]['pitch'])
         self.assertTrue(results[3]['replaySilent'])
+        from test import rebuild_benchmark
+        originals = {t['id']:dict(t,vol=-18,voice='pno') for t in rows}
+        snapshot = lib.dump(p)
+        measured = rebuild_benchmark.fit_comparison(p,originals,truth,results)
+        self.assertEqual(lib.dump(p),snapshot)
+        self.assertEqual(measured[2]['beforeVoices'],['pno'])
+        self.assertEqual(measured[2]['afterVoices'],['ep'])
+        self.assertAlmostEqual(measured[2]['sameVoiceBefore']['levelDb'],-12,places=3)
+        self.assertAlmostEqual(measured[2]['after']['levelDb'],0)
+        self.assertIsNone(measured[3]['before']['levelDb'])
         lib.save(p, first=True)
         self.assertEqual(lib.read(p['id'])['rebuild']['comparison']['parts'], results)
         rows[0].update(vol=-4)

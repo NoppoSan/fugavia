@@ -89,6 +89,16 @@ partial class Studio {
         TestAssert((await invoke("create_sound",new O("kind","pack","name","Wrong","version",mcpVersion))).B("isError")
             &&materialSlots.S("pack")=="","studio failed pack import consumes grant");
         materialSlots["pack"]=pack;
+        spec["id"]="bad_keys";
+        File.WriteAllText(Path.Combine(pack,"note.wav"),"Not a recording");
+        using(var sha=System.Security.Cryptography.SHA256.Create())
+            row["sha256"]=BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(Path.Combine(pack,"note.wav")))).Replace("-","").ToLowerInvariant();
+        File.WriteAllText(Path.Combine(pack,"pack.json"),Json.Print(spec));
+        request["version"]=mcpVersion;
+        var invalidAudio=await invoke("create_sound",request);
+        TestAssert(invalidAudio.B("isError")&&invalidAudio.A("content").D(0).S("text")=="対応する WAV または FLAC の単音を指定してください"
+            &&materialSlots.S("pack")=="","studio bad audio reports safe reason and consumes grant");
+        materialSlots["pack"]=pack;
         TestAssert(ListenMcp(false)&&materialSlots.S("pack")=="","studio stop clears pack grant");
         materialSlots["tone"]=true;
         await perform("create_sound",new O("kind","harmonics","track",tid,"start",0,"end",1,"name","Test harmonics"));

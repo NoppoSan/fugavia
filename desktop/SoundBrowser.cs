@@ -59,7 +59,7 @@ partial class Studio {
         var t=Track;
         if(t==null||(!t.A("notes").Any()&&t.A("clips").Any())){
             if(doc.A("tracks").Count>=128)throw new Exception("トラック上限です。");
-            t=new O("id",Id(),"name",config.D("voices").S(key),"mode","midi","voice",key,
+            t=new O("id",Id(),"name",config.D("voices").S(key),"mode","midi","voice","pno",
                 "color",Palette[doc.A("tracks").Count%Palette.Length],"vol",-3,"pan",0,"mute",false,"solo",false,
                 "notes",new L(),"clips",new L(),"zones",new L(),"eq",new L(0,0,0),"channel",0);
             var title=t.S("name");t["name"]=title.Substring(0,Math.Min(title.Length,86));

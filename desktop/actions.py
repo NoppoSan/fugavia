@@ -122,10 +122,19 @@ def zone(t,a,b):
         if zones and l<=zones[-1][1]+.08:zones[-1][1]=max(r,zones[-1][1])
         else:zones.append([l,r])
     t['zones']=zones
+def needs_guitar_amp(t, key):
+    return (key=='live_gtr' and t['voice']!=key and
+            not any(f['device']=='power_amp' for f in t.get('fx',())))
+
+
 def voice(t,key):
     must(key in voices(),'未登録の音源です')
     must(t['notes'] or not t['clips'],'先にMIDI音符を作成してください')
-    if t['voice']!=key:t['voiceParams']={}
+    if t['voice']!=key:
+        if needs_guitar_amp(t,key):
+            must(len(t.get('fx',()))<24,'アンプを追加するためにFXを1台外してください。')
+            t.setdefault('fx',[]).insert(0,dict(device='power_amp',params={},bypass=False))
+        t['voiceParams']={}
     from desktop.timbres import KITS
     t.update(voice=key,overrideVoice=True,mode='midi',drum=key=='kit' or key in KITS or bool(equipment.devices().get(key,{}).get('drum')))
     if t['drum'] or t.get('channel')==9:

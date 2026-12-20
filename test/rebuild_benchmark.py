@@ -4,6 +4,7 @@ Requires the local rebuild models. Outputs metrics as JSON, never stores a song.
 import json
 import sys
 import tempfile
+from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
@@ -13,7 +14,7 @@ import numpy as np
 import soundfile as sf
 import engine
 import equipment
-from desktop import atlas, neural, rebuild, rebuild_compare as rc
+from desktop import atlas, neural, rebuild, rebuild_fit, rebuild_compare as rc
 from desktop.requests_win import Request
 from library import F, must
 
@@ -143,6 +144,31 @@ def clean_transcription(clean, truth):
     return out
 
 
+def fit_comparison(result, originals, truth, stems):
+    """Replay the same separated targets without touching the saved project or rerunning estimation."""
+    before = deepcopy(result)
+    before['tracks'] = [deepcopy(originals.get(t['id'],t)) for t in result['tracks']]
+    before['rebuild']['reports'] = []
+    prior = {s['stemIndex']:s for s in rc.compare_project(before,truth)}
+    # Isolate the level/EQ/expression changes from the choice of instrument.
+    fixed = deepcopy(before)
+    for original, selected in zip(fixed['tracks'], result['tracks']):
+        original['voice'] = selected['voice']
+    unadjusted = {s['stemIndex']:s for s in rc.compare_project(fixed,truth)}
+    metrics = ('levelDb','envelopeCorrelation','timbreMeanDb','replaySilent','referenceSilent')
+    def summary(row):
+        return {k:row.get(k) for k in metrics}
+    rows = []
+    for stem in stems:
+        i = stem['stemIndex']
+        def voices(doc):
+            return sorted({t['voice'] for t in rc.instruments(doc,i)})
+        rows.append(dict(stemIndex=i, fitted=stem['fitted'], beforeVoices=voices(before),
+                         afterVoices=voices(result), before=summary(prior[i]),
+                         sameVoiceBefore=summary(unadjusted[i]), after=summary(stem)))
+    return rows
+
+
 def run():
     # Standalone test process only. Keep user projects and registered devices out.
     with tempfile.TemporaryDirectory() as temp:
@@ -155,7 +181,14 @@ def run():
             must(abs(mix).max() < 1, 'テスト音声がクリップしています')
             path = root/'mix.wav'
             sf.write(path, mix, F, subtype='FLOAT')
-            result = rebuild.build(dict(path=str(path), title='Rebuild test'))
+            # Capture the actual initial fader, voice, EQ, FX and CC before fitting.
+            originals = {}
+            original_fit = rebuild_fit.fit
+            def capture(p,lines,*args,**kwargs):
+                originals.update((t['id'],deepcopy(t)) for t in lines)
+                return original_fit(p,lines,*args,**kwargs)
+            with patch.object(rebuild_fit,'fit',capture):
+                result = rebuild.build(dict(path=str(path), title='Rebuild test'))
             truth = {i: rc.score(p, [parts[i]]) if i in parts else [] for i in range(len(neural.LABELS))}
             stems = rc.compare_project(result, truth)
             lib.save(result)
@@ -169,7 +202,8 @@ def run():
             added = {r['stem']: r['supplement'] for r in result['rebuild']['reports']}
             tuning={r['stem']:{k:r[k] for k in ('voice','volume','expressionPoints','eq','trials') if k in r}
                     for r in result['rebuild']['reports']}
-            return dict(tuning=tuning,bpm=p['tempo'][0][1], estimatedBpm=result['tempo'][0][1],
+            fitted = fit_comparison(result,originals,truth,stems)
+            return dict(fitComparison=fitted,tuning=tuning,bpm=p['tempo'][0][1], estimatedBpm=result['tempo'][0][1],
                         supplement=added, unmatched=extra,
                         factory=sorted(k for k in equipment.devices() if k.startswith('bank_')),
                         parts=evaluate(p, parts, clean, result), stems=stems,

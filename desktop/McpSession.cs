@@ -102,6 +102,7 @@ partial class Studio {
             // Consume before yielding, including on a rejected import. Never return the local path.
             materialSlots.Remove("pack");
             var result=await engine.Ask("pack-import",packet);
+            Need(!result.ContainsKey("rejected"),result.S("rejected"));
             SetInventory(result);
             return new O("instrument",result.S("key"));
         }

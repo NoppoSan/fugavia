@@ -234,7 +234,7 @@ def controls(doc, row, changes):
     actions.controls(doc,row,0,0,changes)
 
 
-def set_track(doc, t, args, db):
+def set_track(doc, t, args, db, detail=None):
     changes=[]
     if 'curve' in args:
         points=args['curve']
@@ -254,6 +254,10 @@ def set_track(doc, t, args, db):
         t['solo']=args['solo']
     if 'instrument' in args:
         device(db,args['instrument'],'instrument')
+        if actions.needs_guitar_amp(t,args['instrument']):
+            require(len(t.get('fx',()))<24,'アンプを追加するためにFXを1台外してください。')
+            if detail is not None:
+                detail.update(ampAdded=True, message='ギターアンプを追加しました。FXから外せます。')
         changes.append(dict(action='voice',device=args['instrument']))
     if 'name' in args:
         t['name']=label(args['name'],62)
@@ -304,7 +308,7 @@ def change(doc, tool, args, locks, slots=None):
         doc['markers']=out
     elif tool=='add_track':
         t=lib.track(label(args['name'],62),len(doc['tracks']))
-        set_track(doc,t,args,equipment.devices())
+        set_track(doc,t,args,equipment.devices(),detail)
         doc['tracks'].append(t)
         tid=t['id']
     elif tool=='remove_track':
@@ -314,7 +318,7 @@ def change(doc, tool, args, locks, slots=None):
     elif tool=='edit_notes':
         detail,mapping=edit_notes(track_by_id(doc,tid),args['operations'],locks)
     elif tool=='set_track':
-        set_track(doc,doc if tid=='master' else track_by_id(doc,tid),args,equipment.devices())
+        set_track(doc,doc if tid=='master' else track_by_id(doc,tid),args,equipment.devices(),detail)
     else:
         require(tool in ('add_effect','remove_effect','set_device_param'))
         t=doc if tid=='master' else track_by_id(doc,tid)
